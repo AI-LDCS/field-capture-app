@@ -16,16 +16,28 @@ import {
 } from "@aws-sdk/client-s3";
 import { config } from "../config.ts";
 
-// Path-style addressing: RustFS and MinIO serve buckets as /bucket/key, not bucket.host
-export const s3 = new S3Client({
-  endpoint: config.s3.endpoint,
-  region: config.s3.region,
-  forcePathStyle: true,
-  credentials: { accessKeyId: config.s3.accessKey, secretAccessKey: config.s3.secretKey },
-});
+/** The settings for the S3 client. Pure, so a test can check them without a network. */
+export function clientOptions(c: typeof config.s3) {
+  return {
+    endpoint: c.endpoint,
+    region: c.region,
+    // path-style (/bucket/key) is what RustFS and MinIO serve; a provider that needs bucket.host sets S3_FORCE_PATH_STYLE=false
+    forcePathStyle: c.forcePathStyle,
+    credentials: { accessKeyId: c.accessKey, secretAccessKey: c.secretKey },
+    // newer SDKs add checksum headers by default; some S3-compatible providers refuse them
+    ...(c.checksums === "when_required"
+      ? { requestChecksumCalculation: "WHEN_REQUIRED" as const, responseChecksumValidation: "WHEN_REQUIRED" as const }
+      : {}),
+  };
+}
+
+export const s3 = new S3Client(clientOptions(config.s3));
 const Bucket = () => config.s3.bucket;
 
-/** Buckets are not created for us. Safe to run on every start. */
+/**
+ * The bucket must exist and be reachable. It is created here only if it is missing and the credentials allow it, so a
+ * bucket that was made beforehand (a provider's console, a key without CreateBucket) works too. Safe to run on every start.
+ */
 export async function ensureBucket() {
   try {
     await s3.send(new HeadBucketCommand({ Bucket: Bucket() }));
@@ -36,7 +48,12 @@ export async function ensureBucket() {
     } catch (e) {
       // another instance may have created it a moment ago
       await s3.send(new HeadBucketCommand({ Bucket: Bucket() })).catch(() => {
-        throw e;
+        const why = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+        throw new Error(
+          `cannot use bucket "${Bucket()}" at ${config.s3.endpoint} (${why}). Check S3_ENDPOINT, S3_REGION, S3_BUCKET and the keys; ` +
+            "if the keys cannot create buckets, create the bucket first.",
+          { cause: e },
+        );
       });
     }
   }

@@ -49,7 +49,7 @@ Other products were checked against their own documentation in November 2026, an
 **The platform**
 - Server-side sessions, Argon2id passwords, role and ownership checks on every endpoint, CSRF protection, a login lockout, an audit log.
 - Route versions and verified recordings are frozen by database rules, not only by the API.
-- Video goes through the app into S3-compatible storage (RustFS) and is assembled into one seekable file in the background. A worker can download their own verified video and GPS from the server; nothing is exported from the phone before the server has verified it.
+- Video goes through the app into S3-compatible storage (the bundled RustFS, or your own S3) and is assembled into one seekable file in the background. A worker can download their own verified video and GPS from the server; nothing is exported from the phone before the server has verified it.
 
 ## How it works
 
@@ -147,6 +147,7 @@ test/
 scripts/       set up .env, the tailnet certificate, export RustFS
 docs/          the documentation: guides/, operations/, reference/, development/
 docker-compose.yml          db, rustfs, app, and the edge proxy profiles
+docker-compose.external-s3.yml  optional: use your own S3 instead of rustfs
 docker-compose.dev.yml      laptop override: private ports on 127.0.0.1, dev tools on
 ```
 

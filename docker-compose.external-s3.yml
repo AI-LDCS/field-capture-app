@@ -1,0 +1,16 @@
+# Use your own S3-compatible storage (AWS S3, Cloudflare R2, Wasabi, MinIO, ...) instead of the bundled RustFS.
+# Add it to the normal file, and name no `rustfs` service:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.external-s3.yml --profile tailnet up -d
+#
+# In .env set S3_ENDPOINT (your provider's https URL), S3_REGION, S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY.
+# The bucket should exist already. Full steps and the permissions the keys need: docs/operations/deployment.md#object-storage
+#
+# The bundled `rustfs` moves to a profile nobody turns on, so it is not started. Its data volume is left alone,
+# so going back to it later is just leaving this file out.
+services:
+  rustfs:
+    profiles: ["bundled-storage-off"]
+  app:
+    environment:
+      S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT in .env to your provider's URL, for example https://s3.eu-west-1.amazonaws.com}

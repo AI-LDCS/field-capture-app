@@ -92,6 +92,7 @@ What the system protects, how, and what it deliberately does **not** protect. Wr
 - [ ] `.env` has long random values for `POSTGRES_PASSWORD`, `ADMIN_PASSWORD`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`; the file is not in git.
 - [ ] `COOKIE_SECURE=true`, `TRUST_PROXY=1`, `PUBLIC_ORIGINS` is exactly your HTTPS origin(s).
 - [ ] `ENABLE_DEV_TOOLS` is not set (the production compose file sets it to `false`). Do not start with the dev override.
+- [ ] If you use your own S3: the bucket is private, the endpoint is `https://`, and the key can reach only that bucket ([permissions](../operations/deployment.md#switching-to-your-own-s3)).
 - [ ] Only ports 80/443 are open; `docker compose ps` shows no published port for `app`, `db` or `rustfs`.
 - [ ] You changed the admin password in the app after first login.
 - [ ] Test or seed accounts were removed or had their passwords reset.

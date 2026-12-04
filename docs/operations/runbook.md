@@ -25,7 +25,7 @@ In the web app, an admin sees each assignment's audit trail on its review page, 
 
 ## Backup and restore
 
-What to back up: the **database** (everything except video) and the **RustFS volume** (all video). The `.env` file and, for the tailnet profile, `certs/` are also needed to bring the stack back; keep them in a private place.
+What to back up: the **database** (everything except video) and the **RustFS volume** (all video). If you use [your own S3](deployment.md#object-storage) there is no RustFS volume: back the bucket up the provider's way (versioning, replication) and ignore the RustFS parts below. `npm run export:storage` still works, because it reads through the same S3 settings as the app. The `.env` file and, for the tailnet profile, `certs/` are also needed to bring the stack back; keep them in a private place.
 
 ### Database
 
