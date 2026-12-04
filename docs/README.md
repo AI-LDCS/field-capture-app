@@ -17,6 +17,7 @@ Start with the [main README](../README.md) for what the system is and how to run
 | [Configuration](operations/configuration.md) | Environment variables and tuning constants |
 | [Anonymizer](operations/anonymizer.md) | Hiding faces and plates: the GPU worker, who downloads what, failure and recovery |
 | [CPU affinity](operations/cpu-affinity.md) | The app and the GPU worker on one machine: which CPUs to give each, with measurements |
+| [Load test](operations/load-test.md) | How many phones record at once on a 4 vCPU / 8 GB server, how it was measured, how to run it again |
 | [Runbook](operations/runbook.md) | Health, backup and restore, RustFS export, troubleshooting, admin recovery |
 | [Database migration plan](operations/database-migration.md) | Schema changes, Postgres upgrades, moving servers, going back |
 
