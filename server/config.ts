@@ -20,6 +20,10 @@ export const config = {
     accessKey: env.S3_ACCESS_KEY ?? "",
     secretKey: env.S3_SECRET_KEY ?? "",
     bucket: env.S3_BUCKET ?? "recordings",
+    /** /bucket/key (true, what RustFS and MinIO serve) or bucket.host (false, what some providers require). */
+    forcePathStyle: bool(env.S3_FORCE_PATH_STYLE, true),
+    /** "auto": the AWS client's own default. "when_required": no extra checksum headers, which some S3-compatible providers reject. */
+    checksums: (env.S3_CHECKSUMS ?? "auto").toLowerCase(),
   },
   /** Fake GPS and a fake camera for testing without walking. Off unless this is set. */
   devTools: bool(env.ENABLE_DEV_TOOLS, false),
@@ -67,6 +71,7 @@ export function requireConfig() {
   if (!(config.frames.stepM >= 1 && config.frames.stepM <= 50)) throw new Error("SAMPLE_STEP_M must be between 1 and 50 (metres)");
   if (!(config.frames.gapMaxM >= 0 && config.frames.gapMaxM <= 1000)) throw new Error("SAMPLE_GAP_M must be between 0 and 1000 (metres)");
   if (!config.s3.accessKey || !config.s3.secretKey) throw new Error("S3_ACCESS_KEY and S3_SECRET_KEY are required");
+  if (!["auto", "when_required"].includes(config.s3.checksums)) throw new Error('S3_CHECKSUMS must be "auto" or "when_required"');
   if (config.cookieSecure && config.publicOrigins.some((o) => o.startsWith("http://") && !/localhost|127\.0\.0\.1/.test(o))) {
     console.warn("COOKIE_SECURE=true but a non-localhost http:// origin is configured; login will not work there");
   }

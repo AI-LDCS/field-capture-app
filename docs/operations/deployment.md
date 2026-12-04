@@ -37,7 +37,7 @@ Pulling still needs the clone: it holds the compose file, the scripts and the Ca
 
 ## Requirements
 
-- Docker Engine with the Compose plugin (v2).
+- Docker Engine with the Compose plugin, v2.20 or newer.
 - For `tailnet`: Tailscale on the machine, with MagicDNS and HTTPS certificates enabled for your tailnet, and on every phone that will connect.
 - For `public`: a domain name pointing at the server, ports 80 and 443 reachable.
 - Disk: the database is small; plan disk for **video**. At the default 4 Mbps a minute is about 30 MB, so a 25-minute walk is roughly 750 MB. While a recording is being built the server needs about the same again as temporary space inside the container. Add room for backups. (CPU and memory use was not measured; a small VM with 2 vCPU and 2 GB RAM is a reasonable starting point, to be checked against real use.)
@@ -119,6 +119,39 @@ docker compose logs -f caddy-public     # watch it obtain the certificate
 - Docker-published ports bypass `ufw`. The main compose file publishes only Caddy's ports; keep it that way.
 - Work through the [security checklist](../reference/security.md#before-going-public-checklist) before inviting workers.
 - Replace the free map tile servers with a provider you have an account with ([roadmap](../development/roadmap.md)).
+
+## Object storage
+
+Video is kept in S3-compatible storage. There are two ways to provide it, and you choose when you start; the app is the same either way.
+
+| | Bundled RustFS (default) | Your own S3 |
+| --- | --- | --- |
+| What it is | A `rustfs` container with its own volume, started with the stack | A bucket at AWS S3, Cloudflare R2, Wasabi, MinIO or any S3-compatible service |
+| Start with | `docker compose --profile tailnet up -d` | `docker compose -f docker-compose.yml -f docker-compose.external-s3.yml --profile tailnet up -d` |
+| Disk | On this machine: plan for it ([requirements](#requirements)) | At the provider |
+| Backup | The volume and `npm run export:storage` ([runbook](runbook.md#backup-and-restore)) | The provider's own: versioning, replication or lifecycle rules |
+| Traffic | Stays inside the machine | Every chunk goes out to the provider, and assembling a video reads every chunk back and writes the finished file |
+
+### Switching to your own S3
+
+1. Create a **private** bucket (the app never needs it to be public: phones and admins always go through the app). Note the endpoint URL and the region.
+2. Create a key that may use only that bucket. The app needs: `s3:ListBucket` (also used to check the bucket at start), `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and the multipart permissions `s3:AbortMultipartUpload` and `s3:ListMultipartUploadParts`. It also tries `s3:CreateBucket` when the bucket is missing; if the key lacks it, create the bucket yourself first.
+3. In `.env` set `S3_ENDPOINT` (an `https://` URL), `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` to the provider's values. `scripts/init-env.sh` fills the two keys with random values meant for RustFS: replace them.
+4. Start with the extra file shown in the table. Do not name `rustfs` on the command line: naming a service starts it.
+5. `docker compose logs app` shows `app listening` once the bucket is reachable. If it stops with `cannot use bucket ...`, the message names the endpoint and the reason: a wrong URL, region, bucket or key.
+
+If uploads fail with an error about checksums or unsupported headers, set `S3_CHECKSUMS=when_required`. If a provider insists on `bucket.host` addresses, set `S3_FORCE_PATH_STYLE=false`.
+
+Things to decide before you do it:
+
+- **Where the data lives.** Recordings are video of people in public places and the original files are stored as they were recorded. Choose the provider's region and encryption with that in mind.
+- **Cost.** At 4 Mbit/s each phone makes about 30 requests a minute (one per 2-second chunk), then the server reads the chunks back and deletes them. Reading data out of some providers is charged. Running the app in the same region as the bucket avoids most of it.
+- **Speed.** A chunk is stored before the phone is told it arrived, so a distant bucket slows every upload. Measure with the [load test](load-test.md).
+- **Moving existing video.** Switching an installation that already has recordings does not move them. Export first (`npm run export:storage`), then upload the objects to the new bucket under the same keys, before the first start.
+
+Only the bundled RustFS has been tested here. The external setup was checked by pointing the app at a second, separate RustFS instance, not at AWS, R2 or any other provider.
+
+Going back is leaving the extra file out. The bundled volume is not touched by switching.
 
 ## Updating
 

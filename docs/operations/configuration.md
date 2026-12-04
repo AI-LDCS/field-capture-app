@@ -17,10 +17,12 @@ Copy `.env.example` to `.env` and fill it in. Docker Compose reads `.env` for su
 | `COOKIE_SECURE` | `true` | `true` uses the `Secure` `__Host-sid` cookie (HTTPS). `false` only for plain-http local development. |
 | `TRUST_PROXY` | `1` | Number of proxy hops in front of the app (Caddy = 1). |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | none | The first admin, created only if no admin exists yet. Password at least 12 characters. |
-| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Object storage endpoint. In compose the app uses `http://rustfs:9000`. |
-| `S3_REGION` | `us-east-1` | Region sent to the S3 client (RustFS does not care). |
-| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | required | Storage credentials. The same values configure RustFS. |
-| `S3_BUCKET` | `recordings` | Bucket name; created at start-up if missing. |
+| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Object storage endpoint. With the bundled RustFS, compose ignores this and the app uses `http://rustfs:9000` (the value is for development on the host). With `docker-compose.external-s3.yml` it **is** the endpoint the app uses: your provider's `https://` URL. See [object storage](deployment.md#object-storage). |
+| `S3_REGION` | `us-east-1` | Region sent to the S3 client. RustFS does not care; AWS S3 and some other providers need the real region, because the request is signed with it. |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | required | Storage credentials. With the bundled RustFS the same values configure it; with your own S3 they are the provider's keys. |
+| `S3_BUCKET` | `recordings` | Bucket name. Created at start-up if it is missing and the keys are allowed to; otherwise create it first. |
+| `S3_FORCE_PATH_STYLE` | `true` | `true` addresses the bucket as `/bucket/key` (RustFS, MinIO, AWS S3). `false` uses `bucket.host`, for a provider that requires it. |
+| `S3_CHECKSUMS` | `auto` | `auto` leaves the AWS client's behaviour alone. `when_required` sends no extra checksum headers: use it if a provider answers uploads with an error about checksums or unsupported headers. Any other value stops the app at start. |
 | `ENABLE_DEV_TOOLS` | `false` | Fake GPS and canvas camera on the worker page. Development only. |
 | `ASSEMBLY_CONCURRENCY` | `3` | How many finished videos the server builds at the same time. Each build needs about twice its recording's size in temporary disk space. |
 | `REMUX` | `true` | Rewrite finished videos with ffmpeg for duration and seeking. Falls back to the plain file if ffmpeg is missing or fails. |
